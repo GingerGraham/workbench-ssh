@@ -4,6 +4,8 @@ All notable changes to `workbench-ssh` are documented here.
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-08
+
 ### Changed
 
 - **Bug report template asks for OS family and environment separately.**
