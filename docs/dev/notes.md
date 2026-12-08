@@ -1,0 +1,33 @@
+# Design notes
+
+Notes for people working on workbench-ssh. This page is not published as a user topic.
+
+## Where the blocks come from
+
+`~/.ssh/config` gets two marked blocks written by workbench-core, as the `ssh_config` layer (defaults, `under`) and the `ssh_config:over` layer (the `config.d` include). See workbench-core `docs/decisions-log.md` D82. ssh uses the first value it finds, so "under" means last in the file and "over" means first. `files/ssh_config-confd` is the whole of the top block's content. `files/legacy/ssh-defaults-include` is the text the old post-deploy hook appended, kept so core can recognise and replace it (`adopt:`).
+
+## Why the defaults have `Match all` in front of the include
+
+`Include` inside a `Host` block takes on that block's condition. A `Host` block at the end of a user's own config would otherwise limit the defaults to one host. `Match all` ends that.
+
+## Multiplexing scope (security review M8)
+
+A multiplexed master lets any local process open sessions without re-authenticating. It was enabled for every host, then limited to the three forges in 0.2.1. `Host workbench-*` turns it off again, since those are the deploy-key aliases core creates in `10-workbench.conf` (core `lib/ssh/bootstrap.sh`, D1).
+
+## Pinned host keys (security review H2)
+
+Earlier versions ran `ssh-keyscan` from the hook and appended the result to `~/.ssh/known_hosts`. That authenticates nothing. The keys are now committed in `files/known_hosts.forges` and listed as a second `UserKnownHostsFile`. The header of that file records the source of each forge's keys and the date they were retrieved. When a forge rotates a key, change the file and cut a release.
+
+`UpdateHostKeys` is set explicitly. Overriding `UserKnownHostsFile` turns its built-in default off.
+
+## `PubkeyAcceptedAlgorithms` and OpenSSH before 8.5
+
+The keyword was `PubkeyAcceptedKeyTypes` before 8.5. Listing `PubkeyAcceptedAlgorithms` in `IgnoreUnknown` first lets older versions skip that one line, instead of rejecting the whole defaults file.
+
+## zsh notes
+
+`list-ssh-hosts` uses `find`, because an empty `config.d` is a "no matches" error for a glob in zsh. `ssh-audit-known-hosts` loops over a literal list of forges, because zsh doesn't word-split an unquoted variable, which once made it report a false all-clear.
+
+## Availability
+
+`ssh-copy-bw` is declared available only with `ssh-add` on the `PATH` (`_wb_declare_availability ssh-add ssh-copy-bw`). It is defined either way. The listings differ.
