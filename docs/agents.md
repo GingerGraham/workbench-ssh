@@ -128,9 +128,11 @@ ssh-copy-bw [--all] <destination> [key_pattern]
 - `<destination>` is `user@host` or a `Host` alias from your ssh config.
 - `key_pattern` is plain text, matched against each key in the agent. It is matched against the whole line from `ssh-add -L`, which includes the key's comment, so a key's name works. It is not a regular expression.
 - `--all` copies every key in the agent, and then `key_pattern` is not needed.
+- With no `key_pattern` and no `--all`, you pick one key from a numbered list. You can type part of its name to narrow the list, or `q` to stop. With no terminal, the pattern is required.
 
 ```sh
 ssh-copy-bw you@bastion.acme.example "Acme laptop"
+ssh-copy-bw you@bastion.acme.example          # pick from a list
 ssh-copy-bw --all you@bastion.acme.example
 ```
 
@@ -155,5 +157,6 @@ Without `ssh-add` on your `PATH`, `wb functions` lists `ssh-copy-bw` under "avai
 
 - [Setting up a new employer or client](https://github.com/GingerGraham/workbench-git/blob/main/docs/new-identity.md): the end-to-end walkthrough. It says where an SSH key or agent fits among git, gpg and your password manager.
 - [Password managers](https://github.com/GingerGraham/workbench-security/blob/main/docs/password-managers.md): installing Bitwarden and 1Password.
+- [SSH keys](keys.md): creating a key in a password manager or a file, and auditing the keys you have.
 - [Defaults](defaults.md): `ForwardAgent`, which is a different thing from choosing an agent.
 - [Reference](reference.md)

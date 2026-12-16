@@ -126,6 +126,66 @@ else
         || fail "zsh: rc ${rc}, ${out}"
 fi
 
+# With no key pattern, the user picks a key with workbench-core's
+# workbench_pick. The stub records its rows and answers from FAKE_PICK: a
+# row number, "q", or nothing for "no terminal".
+cat > "${HOME}/pick-stub.sh" <<'STUB'
+workbench_pick() {
+    local _col=1
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            --value-column) _col="$2"; shift 2 ;;
+            *) shift ;;
+        esac
+    done
+    cat > "${HOME}/pick.rows"
+    case "${FAKE_PICK:-}" in
+        '') return 3 ;;
+        q)  return 1 ;;
+    esac
+    awk -F '\t' -v row="$((FAKE_PICK + 1))" -v col="${_col}" 'NR == row { print $col }' "${HOME}/pick.rows"
+}
+STUB
+export STUB="${HOME}/pick-stub.sh" MODULE="${REPO_ROOT}/shell/ssh.sh"
+# run_pick <bash|zsh> — ssh-copy-bw myhost in a child shell that has a picker.
+run_pick() {
+    # shellcheck disable=SC2016  # expanded by the child shell
+    local prelude='
+        log_info()  { echo "[INFO] $*"; }
+        log_warn()  { echo "[WARN] $*"; }
+        log_error() { echo "[ERROR] $*"; }
+        _wb_declare_availability() { :; }
+        . "${STUB}"; . "${MODULE}"; ssh-copy-bw myhost'
+    if [[ "$1" == "zsh" ]]; then zsh -f -c "${prelude}"; else "${BASH}" --norc -c "${prelude}"; fi
+}
+
+for sh in bash zsh; do
+    if [[ "${sh}" == "zsh" ]] && ! command -v zsh >/dev/null 2>&1; then
+        echo "SKIP: zsh not installed — zsh picker checks skipped"; continue
+    fi
+    rm -f "${AK}" "${HOME}/pick.rows"
+    out="$(FAKE_PICK=2 run_pick "${sh}" 2>&1)"; rc=$?
+    [[ "${rc}" -eq 0 && "$(cat "${AK}")" == "ssh-ed25519 AAAAtwo work-2025-01-30" \
+        && "$(awk 'END { print NR }' "${HOME}/pick.rows")" -eq 4 ]] \
+        && ok "${sh}: no pattern: the picker lists the agent's keys and the chosen one is copied" \
+        || fail "${sh} pick: rc ${rc}, ${out}, $(cat "${AK}" 2>/dev/null)"
+    rm -f "${AK}"
+    out="$(FAKE_PICK=q run_pick "${sh}" 2>&1)"; rc=$?
+    [[ "${rc}" -eq 1 && ! -e "${AK}" ]] \
+        && ok "${sh}: q at the picker copies nothing" \
+        || fail "${sh} pick q: rc ${rc}, ${out}"
+    out="$(FAKE_PICK='' run_pick "${sh}" 2>&1)"; rc=$?
+    [[ "${rc}" -eq 1 && ! -e "${AK}" && "${out}" == *"key pattern is required"* ]] \
+        && ok "${sh}: no terminal to pick on: asks for a key pattern" \
+        || fail "${sh} pick no tty: rc ${rc}, ${out}"
+done
+
+# Without workbench_pick (older core), a missing pattern is still an error.
+out="$(ssh-copy-bw myhost 2>&1)"; rc=$?
+[[ "${rc}" -eq 1 && "${out}" == *"key pattern is required"* ]] \
+    && ok "no picker: a key pattern is still required" \
+    || fail "no picker: rc ${rc}, ${out}"
+
 echo
 echo "==============================="
 echo "Total OK/FAIL checks: ${check_no}, failed: ${FAILED}"

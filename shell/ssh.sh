@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # shell/ssh.sh — workbench-ssh
-# SSH helpers — listing hosts, key management, the agent-routing scaffold
-# and a known_hosts audit. Registered at tier: tools (workbench.yml),
+# SSH helpers — listing hosts, copying keys to a server, the agent-routing
+# scaffold and a known_hosts audit. Registered at tier: tools (workbench.yml),
 # sourced unconditionally. list-ssh-hosts and ssh-copy-bw were ported from
-# workbench-precursor's core/ssh.sh.
+# workbench-precursor's core/ssh.sh. Key creation is in shell/keys.sh, the key
+# audit in shell/audit.sh.
 
 # Availability (workbench-core docs/guide/module-authoring.md): ssh-copy-bw reads
 # the keys to copy from the SSH agent.
@@ -35,11 +36,30 @@ list-ssh-hosts() {
 }
 
 # ── Copy SSH keys from agent to a remote host ─────────────────────────────────
+# _wb_ssh_pick_agent_key <ssh-add -L output> — asks which key; prints its
+# line. Returns workbench_pick's status (1 gave up, 3 no terminal).
+_wb_ssh_pick_agent_key() {
+    local row="" rc=0
+    row="$(awk '
+        BEGIN { print "TYPE\tCOMMENT\tKEY\tLINE" }
+        NF >= 2 {
+            comment = $0
+            sub(/^[^ ]+ +[^ ]+ */, "", comment)
+            gsub(/\t/, " ", comment)
+            if (comment == "") comment = "-"
+            print $1 "\t" comment "\t…" substr($2, length($2) > 16 ? length($2) - 15 : 1) "\t" NR
+        }' <<< "$1" | workbench_pick --prompt "Key to copy" --value-column 4 --hide-value)"
+    rc=$?
+    [[ "${rc}" -eq 0 ]] || return "${rc}"
+    awk -v line="${row}" 'NR == line' <<< "$1"
+}
+
 ssh-copy-bw() {
     local usage="Usage: ssh-copy-bw [--all] <destination> [key_pattern]
 
 <destination> is user@host or a Host alias from your ssh config.
 [key_pattern] is matched as plain text against each key in the agent.
+Without a key pattern or --all, you pick one key from a list.
 
 Examples:
   ssh-copy-bw user@server.example.com \"My Key\"
@@ -69,7 +89,9 @@ Examples:
         log_error "a destination (user@host or a Host alias) is required"; echo "${usage}"; return 1
     fi
 
-    if [[ "${copy_all}" == false && -z "${key_pattern}" ]]; then
+    # With no pattern, the list to pick from needs workbench-core's picker.
+    if [[ "${copy_all}" == false && -z "${key_pattern}" ]] \
+        && ! command -v workbench_pick >/dev/null 2>&1; then
         log_error "key pattern is required unless --all is specified"
         echo "${usage}"; return 1
     fi
@@ -83,10 +105,19 @@ Examples:
         log_error "No SSH keys available in agent"; return 1
     fi
 
-    local keys_to_copy
+    local keys_to_copy rc=0
     if [[ "${copy_all}" == true ]]; then
         keys_to_copy="${available_keys}"
         log_info "Copying all $(echo "${available_keys}" | wc -l) key(s) to ${user_host}..."
+    elif [[ -z "${key_pattern}" ]]; then
+        keys_to_copy="$(_wb_ssh_pick_agent_key "${available_keys}")"
+        rc=$?
+        if [[ "${rc}" -eq 3 ]]; then
+            log_error "key pattern is required unless --all is specified"
+            echo "${usage}"; return 1
+        fi
+        [[ "${rc}" -eq 0 && -n "${keys_to_copy}" ]] || return 1
+        log_info "Copying 1 key to ${user_host}..."
     else
         keys_to_copy="$(printf '%s\n' "${available_keys}" | grep -F -- "${key_pattern}")"
         if [[ -z "${keys_to_copy}" ]]; then
