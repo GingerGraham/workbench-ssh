@@ -52,12 +52,19 @@ The file is named `01-` so it loads first in `config.d/`. Agent routing is settl
 
 | Agent | Socket |
 |---|---|
-| Bitwarden desktop | `~/.bitwarden-ssh-agent.sock` |
-| 1Password | `~/.1password/agent.sock` |
+| Bitwarden desktop, Linux | `~/.bitwarden-ssh-agent.sock` |
+| Bitwarden desktop, Linux, Flathub Flatpak | `~/.var/app/com.bitwarden.desktop/data/.bitwarden-ssh-agent.sock` |
+| Bitwarden desktop, macOS | `~/Library/Containers/com.bitwarden.desktop/Data/.bitwarden-ssh-agent.sock` |
+| 1Password, Linux | `~/.1password/agent.sock` |
+| 1Password, macOS | `~/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock`. Many people link `~/.1password/agent.sock` to it, so one path works on both systems. |
 | gnome-keyring | `$XDG_RUNTIME_DIR/gcr/ssh`, usually `/run/user/<uid>/gcr/ssh` |
 | A plain `ssh-agent` | the value of `SSH_AUTH_SOCK` in the shell that started it |
 
-The paths for the password managers vary by app and version. If one doesn't match, check the app's own settings.
+The paths for the password managers vary by app and version. If one doesn't match, check the app's own settings. A path with a space in it, like 1Password's on macOS, goes in double quotes after `IdentityAgent`.
+
+The Bitwarden Flatpak has a second socket, `cache/com.bitwarden.desktop/s.bw`. It is the app's channel to its browser extension, not an SSH agent.
+
+These routes are for SSH connections. Signing commits with an SSH key doesn't read `IdentityAgent`; workbench-git finds the agent for that itself. See [SSH signing](https://github.com/GingerGraham/workbench-git/blob/main/docs/signing.md#ssh-signing).
 
 To confirm a socket is live and see which keys it holds:
 
