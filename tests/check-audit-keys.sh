@@ -19,7 +19,7 @@ if ! command -v ssh-keygen >/dev/null 2>&1; then
 fi
 
 MLDSA=0
-case "$(ssh -Q key 2>/dev/null)" in *ssh-mldsa44-ed25519*) MLDSA=1 ;; esac
+case $'\n'"$(ssh -Q key 2>/dev/null)"$'\n' in *$'\n'ssh-mldsa44-ed25519$'\n'*) MLDSA=1 ;; esac
 export WITH_TABLE=1
 
 # ── Fixtures ──────────────────────────────────────────────────────────────────

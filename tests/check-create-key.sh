@@ -121,7 +121,7 @@ type_of() { awk '{ print $1 }' "$1" 2>/dev/null; }
 leftovers() { find "${XDG_RUNTIME_DIR}" -mindepth 1 -name 'wb-ssh.*' | wc -l | tr -d ' '; }
 
 MLDSA=0
-case "$(ssh -Q key 2>/dev/null)" in *ssh-mldsa44-ed25519*) MLDSA=1 ;; esac
+case $'\n'"$(ssh -Q key 2>/dev/null)"$'\n' in *$'\n'ssh-mldsa44-ed25519$'\n'*) MLDSA=1 ;; esac
 
 for SH in ${SHELLS}; do
     # ── File store ────────────────────────────────────────────────────────────

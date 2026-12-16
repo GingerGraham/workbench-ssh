@@ -97,13 +97,15 @@ _wb_ssh_bw_ready() {
 
 # ── Key types ─────────────────────────────────────────────────────────────────
 
-# _wb_ssh_has_mldsa — this OpenSSH knows mldsa44-ed25519 (10.6 or later).
+# _wb_ssh_has_mldsa — this OpenSSH knows mldsa44-ed25519 (10.6 or later). The
+# whole name: earlier releases have an experimental type ending @openssh.com,
+# which servers on the final name don't accept.
 _wb_ssh_has_mldsa() {
     local known
     command -v ssh >/dev/null 2>&1 || return 1
     known="$(ssh -Q key 2>/dev/null)"
-    case "${known}" in
-        *ssh-mldsa44-ed25519*) return 0 ;;
+    case $'\n'"${known}"$'\n' in
+        *$'\n'ssh-mldsa44-ed25519$'\n'*) return 0 ;;
         *) return 1 ;;
     esac
 }
