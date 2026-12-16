@@ -4,6 +4,12 @@ All notable changes to `workbench-ssh` are documented here.
 
 ## [Unreleased]
 
+### Changed
+
+- **The agent socket table lists the Bitwarden Flatpak and macOS paths for
+  Bitwarden and 1Password**, in `docs/agents.md` and in the
+  `ssh-agent-scaffold` template's comments.
+
 ## [1.0.1] - 2026-12-08
 
 ### Changed
