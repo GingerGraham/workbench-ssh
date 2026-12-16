@@ -32,6 +32,7 @@ S="${WORK}/state"
 { printf '%s\n' "$@"; echo ---; } >> "${S}/op.argv"
 case "$1 $2" in
     "whoami "*) exit "${FAKE_OP_WHOAMI:-0}" ;;
+    "account list") [ -z "${FAKE_OP_ACCOUNTS:-}" ] || printf '%s\n' "URL EMAIL USER ID" "${FAKE_OP_ACCOUNTS}" ;;
     "item create")
         gen=""
         while [ $# -gt 0 ]; do [ "$1" = "--ssh-generate-key" ] && gen="$2"; shift; done
@@ -243,9 +244,15 @@ for SH in ${SHELLS}; do
 
     reset_state
     out="$(FAKE_OP_WHOAMI=1 TEST_PATH="${WORK}/op:${WORK}/bin" in_shell "${SH}" 'ssh-create-key signedout --type ed25519 --no-passphrase' 2>&1)"; rc=$?
-    [[ "${rc}" -eq 0 && -f "${HOME}/.ssh/signedout" && "${out}" == *"isn't signed in"* ]] \
-        && ok "${SH}: op not signed in is skipped, with the reason" \
+    [[ "${rc}" -eq 0 && -f "${HOME}/.ssh/signedout" && "${out}" == *"no account signed in or set up"* ]] \
+        && ok "${SH}: op with no account is skipped, with the reason" \
         || fail "${SH} signed out: rc ${rc}, ${out}"
+
+    reset_state
+    out="$(FAKE_OP_WHOAMI=1 FAKE_OP_ACCOUNTS="example.1password.com" TEST_PATH="${WORK}/op:${WORK}/bin" in_shell "${SH}" 'ssh-create-key appauth --type ed25519 --no-passphrase' 2>&1)"; rc=$?
+    [[ "${rc}" -ne 0 && "${out}" == *"--store"* && "${out}" == *"1password"* && ! -e "${HOME}/.ssh/appauth" ]] \
+        && ok "${SH}: an account set up but not yet authorised still offers 1Password" \
+        || fail "${SH} app sign-in: rc ${rc}, ${out}"
 
     reset_state
     out="$(TEST_PATH="${WORK}/op:${WORK}/bw:${WORK}/bin" in_shell "${SH}" 'ssh-create-key two --type ed25519 --no-passphrase' 2>&1)"; rc=$?

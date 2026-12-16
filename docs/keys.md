@@ -31,11 +31,11 @@ ssh-create-key [name] [--store 1password|bitwarden|file] [--type <type>]
 
 | Store | The private key | Needs |
 |---|---|---|
-| `1password` | Created inside your 1Password vault. It is never written to your disk. | `op`, signed in |
+| `1password` | Created inside your 1Password vault. It is never written to your disk. | `op`, with an account |
 | `bitwarden` | Created on this machine, then saved to your Bitwarden vault. | `bw` and `python3` |
 | `file` | A file in `~/.ssh`. | `ssh-keygen` |
 
-If more than one store is ready to use, you choose from a list. If only `file` is, it is used, and the command says why the others were skipped. 1Password counts as ready when `op whoami` succeeds. If you use the desktop app to sign in and it is reported as not signed in, pass `--store 1password`.
+If more than one store is ready to use, you choose from a list. If only `file` is, it is used, and the command says why the others were skipped. 1Password counts as ready when `op` is signed in or has an account set up, so it may ask you to authorise it when you pick it.
 
 Set `WORKBENCH_SSH_KEY_STORE` in your `settings.sh` to skip the question:
 

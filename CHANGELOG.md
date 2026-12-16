@@ -25,7 +25,6 @@ All notable changes to `workbench-ssh` are documented here.
   host keys and for your own keys. Before, a P-384 or P-521 key was
   refused.
 - **Needs workbench-core with Core API 1.17 or later.**
-
 - **The agent socket table lists the Bitwarden Flatpak and macOS paths for
   Bitwarden and 1Password**, in `docs/agents.md` and in the
   `ssh-agent-scaffold` template's comments.

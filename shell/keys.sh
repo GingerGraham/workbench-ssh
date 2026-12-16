@@ -160,8 +160,16 @@ _wb_ssh_check_bits() {
 
 # ── Choosing a store ──────────────────────────────────────────────────────────
 
+# _wb_ssh_op_ready — signed in, or with an account set up. `op whoami` fails
+# under desktop-app sign-in until another command has been authorised;
+# `op account list` shows the accounts without asking for anything.
+_wb_ssh_op_ready() {
+    op whoami >/dev/null 2>&1 </dev/null && return 0
+    [[ -n "$(op account list 2>/dev/null </dev/null)" ]]
+}
+
 # _wb_ssh_choose_store <wanted type|""> — prints the store to use. 1password
-# needs a signed-in op, bitwarden needs bw and python3, file is always there.
+# needs op ready (above), bitwarden needs bw and python3, file is always there.
 _wb_ssh_choose_store() {
     local wanted="${1:-}" rows="" usable="" count=0 one="" why="" chosen="" rc=0
 
@@ -169,8 +177,8 @@ _wb_ssh_choose_store() {
         why="1Password can't make ${wanted} keys"
     elif ! command -v op >/dev/null 2>&1; then
         why="1Password: op isn't installed"
-    elif ! op whoami >/dev/null 2>&1 </dev/null; then
-        why="1Password: op isn't signed in (--store 1password uses it anyway)"
+    elif ! _wb_ssh_op_ready; then
+        why="1Password: op has no account signed in or set up"
     else
         rows="${rows}"$'\n'"1password"$'\t'"in your 1Password vault"
         usable="1password"; one="1password"; count=$((count + 1))
