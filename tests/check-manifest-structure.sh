@@ -63,10 +63,10 @@ else
 fi
 if [[ -e "${REPO_ROOT}/hooks" ]]; then fail "hooks/ still exists"; else ok "no hooks/ directory"; fi
 
-if [[ -n "${MANIFEST}" ]] && grep -q '^core_api: ">=1.8 <2.0"$' "${MANIFEST}"; then
-    ok "core_api requires 1.8 (layers, core-generated getter)"
+if [[ -n "${MANIFEST}" ]] && grep -q '^core_api: ">=1.17 <2.0"$' "${MANIFEST}"; then
+    ok "core_api requires 1.17 (workbench_pick; layers and the generated getter are older)"
 else
-    fail "core_api must be \">=1.8 <2.0\""
+    fail "core_api must be \">=1.17 <2.0\""
 fi
 
 # Core defines get-ssh-functions from register.getters[] (workbench-core

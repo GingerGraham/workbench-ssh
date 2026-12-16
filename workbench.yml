@@ -12,12 +12,12 @@
 version: 2
 branch: main
 
-core_api: ">=1.8 <2.0"
+core_api: ">=1.17 <2.0"
 sync:
   enabled: true
 
 info:
-  description: "Hardened SSH client config, agent routing, and pinned forge host keys"
+  description: "Hardened SSH client config, agent routing, key creation and audit, and pinned forge host keys"
 
 deploy:
   # Pinned forge host keys, referenced by files/00-defaults.conf's
@@ -37,10 +37,15 @@ register:
   shell:
     - src: shell/ssh.sh
       tier: tools
+    # ssh-create-key, and the helpers ssh-audit-keys shares with it.
+    - src: shell/keys.sh
+      tier: tools
+    - src: shell/audit.sh
+      tier: tools
   getters:
     - name: ssh
       function: get-ssh-functions
-      label: "SSH agent and host-listing helpers"
+      label: "SSH key, agent and host helpers"
 
 layers:
   # Hardened defaults, included at the end of ~/.ssh/config: ssh takes the

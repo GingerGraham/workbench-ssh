@@ -7,7 +7,9 @@ Every function, file and setting in workbench-ssh. The concept pages explain eac
 | Function | What it does | Explained in |
 |---|---|---|
 | `list-ssh-hosts` | Lists the `Host` entries in `~/.ssh/config` and in each file in `~/.ssh/config.d/`. | [Below](#list-ssh-hosts) |
-| `ssh-copy-bw [--all] <destination> [key_pattern]` | Copies public keys from your SSH agent to a server's `authorized_keys`. | [SSH agents](agents.md#ssh-copy-bw-put-a-key-on-a-server) |
+| `ssh-create-key [name] [options]` | Creates an SSH key in 1Password, Bitwarden or a file. | [SSH keys](keys.md#create-a-key) |
+| `ssh-audit-keys [--host-keys] [--vaults]` | Lists your SSH keys with a verdict for each. Read-only. | [SSH keys](keys.md#audit-your-keys) |
+| `ssh-copy-bw [--all] <destination> [key_pattern]` | Copies public keys from your SSH agent to a server's `authorized_keys`. With no pattern, you pick one from a list. | [SSH agents](agents.md#ssh-copy-bw-put-a-key-on-a-server) |
 | `ssh-agent-scaffold` | Creates `~/.ssh/config.d/01-agent.conf` from the template, if you have none. | [SSH agents](agents.md#setting-it-up) |
 | `ssh-audit-known-hosts` | Reports forge keys in `~/.ssh/known_hosts` that are not in the pinned set. Read-only. | [Host keys](host-keys.md#auditing-your-own-known_hosts) |
 | `get-ssh-functions` | Lists the module's functions. | `wb functions` shows the same |
@@ -26,6 +28,34 @@ Prints a heading and the `Host` lines for `~/.ssh/config`, then a heading and th
 - It does not follow `Include` lines. The module's own defaults file is not listed, because it is not in your config folder.
 - With no `~/.ssh/config` and no `config.d` folder, it prints nothing.
 
+### `ssh-create-key`
+
+```sh
+ssh-create-key [name] [--store 1password|bitwarden|file] [--type <type>]
+               [--bits <n>] [--comment <text>] [--vault <vault>]
+               [--no-passphrase] [--no-pub]
+```
+
+- The default type is RSA 4096. The default name is the machine's name and the date.
+- `--store 1password` takes `rsa` and `ed25519`. So does `--store bitwarden`. `--store file` also takes `ecdsa`, `mldsa44-ed25519`, `ed25519-sk` and `ecdsa-sk`.
+- RSA below 3072 bits and ECDSA P-256 are refused.
+- It never overwrites a file or reuses a vault item's title.
+- Exit status: 0 created, 1 failed or cancelled, 2 bad usage or a type the store can't make.
+
+[SSH keys](keys.md#create-a-key) explains each option.
+
+### `ssh-audit-keys`
+
+```sh
+ssh-audit-keys [--host-keys] [--vaults]
+```
+
+- Reads the SSH agents, the key files in `~/.ssh` and `authorized_keys`. `--host-keys` adds `/etc/ssh`. `--vaults` adds 1Password and Bitwarden, and may ask you to unlock them.
+- Changes nothing.
+- Exit status: 0 nothing flagged, 1 something is `rotate` or `weak`, 2 bad usage.
+
+[SSH keys](keys.md#audit-your-keys) explains the verdicts.
+
 ## Aliases
 
 None.
@@ -36,7 +66,12 @@ None. workbench-ssh installs no programs. `ssh`, `ssh-add` and `ssh-keygen` come
 
 ## Settings
 
-None. workbench-ssh reads no environment variables. Its behaviour is set by the files below. The values of the defaults are on the [Defaults](defaults.md) page.
+| Variable | What it does | Default |
+|---|---|---|
+| `WORKBENCH_SSH_KEY_STORE` | Where `ssh-create-key` keeps a new key: `1password`, `bitwarden` or `file`. | Asks, if more than one store is ready |
+| `WORKBENCH_SSH_KEY_TYPE` | The key type `ssh-create-key` makes: `rsa`, `ed25519`, `ecdsa`, `mldsa44-ed25519`, `ed25519-sk` or `ecdsa-sk`. | `rsa` |
+
+The SSH client settings come from the files below. Their values are on the [Defaults](defaults.md) page.
 
 ## Files
 
@@ -50,6 +85,7 @@ None. workbench-ssh reads no environment variables. Its behaviour is set by the 
 | `~/.local/share/workbench/modules/ssh/files/known_hosts.forges` | The module | Replaced on update. This is where forge key rotations arrive. |
 | `~/.local/share/workbench/modules/ssh/files/01-agent.conf` | The module | Replaced on update. The template `ssh-agent-scaffold` copies from. |
 | The module's `00-defaults.conf` and `ssh_config-confd` | The module | Read from the module's current copy. An update changes them with nothing copied. |
+| `~/.ssh/<name>`, `~/.ssh/<name>.pub` | You. Created by `ssh-create-key`. | Never changed, and never overwritten. |
 | `~/.ssh/cm-<hash>` | ssh | A socket that exists while a forge connection is open, then goes. |
 
 `wb files status ssh` shows every file the module manages. To change how the two blocks in `~/.ssh/config` are handled, see [How it works](how-it-works.md#files-and-undoing-it).
@@ -62,6 +98,7 @@ workbench-ssh does not create or change any of that. Its defaults turn multiplex
 
 ## What the module does not do
 
-- Generate SSH keys, for you or as deploy keys. Core creates deploy keys for private modules.
+- Create deploy keys. Core creates those for private modules.
+- Remove, change or upload a key. `ssh-audit-keys` only reports.
 - Choose or configure your SSH agent.
 - Start `ssh-agent` or run `ssh-add` for you.

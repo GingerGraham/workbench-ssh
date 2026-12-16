@@ -28,14 +28,25 @@ Why: routers, firewalls and VPNs drop connections that look idle. A session you 
 ## Algorithms
 
 ```
-HostKeyAlgorithms ssh-ed25519,ecdsa-sha2-nistp256,rsa-sha2-512,rsa-sha2-256
+HostKeyAlgorithms ssh-ed25519,ecdsa-sha2-nistp256,ecdsa-sha2-nistp384,ecdsa-sha2-nistp521,
+                  rsa-sha2-512,rsa-sha2-256
 PubkeyAcceptedAlgorithms sk-ssh-ed25519@openssh.com,sk-ecdsa-sha2-nistp256@openssh.com,
-                         ssh-ed25519,ecdsa-sha2-nistp256,rsa-sha2-512,rsa-sha2-256
+                         ssh-ed25519,ecdsa-sha2-nistp256,ecdsa-sha2-nistp384,
+                         ecdsa-sha2-nistp521,rsa-sha2-512,rsa-sha2-256
 ```
 
 `HostKeyAlgorithms` lists the key types ssh accepts from a server to prove who it is, in order of preference. `PubkeyAcceptedAlgorithms` lists the signature types ssh will use to log in with your key.
 
 Both lists keep modern types and leave out the old SHA-1 `ssh-rsa` signature. A very old server that offers nothing newer will fail to connect, and the error names the algorithm. Add a per-host override for such a server (see below).
+
+The post-quantum type `mldsa44-ed25519` (OpenSSH 10.6 or later) is not in either list, because an older ssh rejects a list that names a type it doesn't know. To log in with such a key, add this for the host:
+
+```
+Host server.acme.example
+    PubkeyAcceptedAlgorithms +ssh-mldsa44-ed25519
+```
+
+As explained under [Overriding any default](#overriding-any-default), the `+` adds to OpenSSH's own list, not to the module's.
 
 The `sk-` entries are keys held on a FIDO2 hardware token (`ssh-keygen -t ed25519-sk`). Without them in this list, ssh would silently refuse to use a hardware key.
 

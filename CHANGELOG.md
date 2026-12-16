@@ -4,8 +4,27 @@ All notable changes to `workbench-ssh` are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- **`ssh-create-key`** creates an SSH key in 1Password, Bitwarden or a
+  file in `~/.ssh`. The default is RSA 4096. It asks where to keep the key
+  and what type to make, never overwrites a file or reuses an item's
+  title, and writes the public key of a vault key to `~/.ssh`.
+  `WORKBENCH_SSH_KEY_STORE` and `WORKBENCH_SSH_KEY_TYPE` set your defaults.
+- **`ssh-audit-keys`** lists the keys in your SSH agents, `~/.ssh` and
+  `authorized_keys`, and marks each `ok`, `rotate` or `weak`. It only
+  reads. `--host-keys` and `--vaults` add this machine's host keys and the
+  keys in your password managers.
+- **`ssh-copy-bw <destination>`** with no key pattern now lets you pick a
+  key from a list.
+- **A new page, `docs/keys.md`** (`wb module docs ssh keys`).
+
 ### Changed
 
+- **The default algorithms include ECDSA P-384 and P-521**, for server
+  host keys and for your own keys. Before, a P-384 or P-521 key was
+  refused.
+- **Needs workbench-core with Core API 1.17 or later.**
 - **The agent socket table lists the Bitwarden Flatpak and macOS paths for
   Bitwarden and 1Password**, in `docs/agents.md` and in the
   `ssh-agent-scaffold` template's comments.

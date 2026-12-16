@@ -24,6 +24,22 @@ Earlier versions ran `ssh-keyscan` from the hook and appended the result to `~/.
 
 The keyword was `PubkeyAcceptedKeyTypes` before 8.5. Listing `PubkeyAcceptedAlgorithms` in `IgnoreUnknown` first lets older versions skip that one line, instead of rejecting the whole defaults file.
 
+## Key creation (workbench-core `docs/decisions-log.md` D171)
+
+`shell/keys.sh`. The default type is RSA 4096 because it is the one type every store and common target accepts, and the curve concern does not touch it. `WORKBENCH_SSH_KEY_TYPE` moves the default without a code change.
+
+- The Bitwarden route runs in a subshell, so its `EXIT`/`INT`/`TERM`/`HUP` traps don't touch the user's. The private key only ever sits in the 0700 temp directory and on pipes: never in a variable or an argument (security review M5). `bw list items` output, which holds secrets, is piped straight to python.
+- `_wb_ssh_secret_tmpdir` is a copy of workbench-gpg's `_gpg_secret_tmpdir`, and `_wb_ssh_agent_sockets` of workbench-git's `_git_ssh_agent_sockets`, so this module stands alone. Change them together.
+- `mldsa44-ed25519` is left out of `00-defaults.conf`: an older OpenSSH rejects a list with an unknown name.
+
+## Key audit (D172)
+
+`shell/audit.sh`. The verdict rules are in `_wb_ssh_key_verdict` only; `gpg-audit-keys` in workbench-gpg has its own copy of the policy and the same report layout. Rows are collected with `-` for empty fields, because a tab-separated `read` swallows empty ones. `_WB_SSH_HOST_KEY_DIR` overrides `/etc/ssh` for the tests.
+
+## Pickers (D169)
+
+`ssh-create-key` and `ssh-copy-bw` use workbench-core's `workbench_pick` (Core API 1.17). Both still check for it, for a host whose core is older than the module.
+
 ## zsh notes
 
 `list-ssh-hosts` uses `find`, because an empty `config.d` is a "no matches" error for a glob in zsh. `ssh-audit-known-hosts` loops over a literal list of forges, because zsh doesn't word-split an unquoted variable, which once made it report a false all-clear.
