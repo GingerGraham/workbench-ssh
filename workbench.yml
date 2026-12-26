@@ -35,7 +35,13 @@ deploy:
 
 register:
   shell:
+    # Agent sockets, and WORKBENCH_SSH_AGENT. env: before the tools files.
+    - src: shell/agent.sh
+      tier: env
     - src: shell/ssh.sh
+      tier: tools
+    # ssh-use-agent, which saves the choice agent.sh applies.
+    - src: shell/use-agent.sh
       tier: tools
     # ssh-create-key, and the helpers ssh-audit-keys shares with it.
     - src: shell/keys.sh

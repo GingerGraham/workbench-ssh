@@ -39,29 +39,6 @@ _wb_ssh_secret_tmpdir() {
     ( umask 077; command mktemp -d "${base%/}/wb-ssh.XXXXXX" )
 }
 
-# _wb_ssh_agent_sockets <1password|bitwarden> — candidate agent socket paths,
-# most likely first. The same list as workbench-git's
-# _git_ssh_agent_sockets: change them together.
-_wb_ssh_agent_sockets() {
-    local os
-    os="$(uname -s)"
-    case "${1:-}" in
-        1password)
-            if [[ "${os}" == "Darwin" ]]; then
-                printf '%s\n' "${HOME}/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock"
-            fi
-            printf '%s\n' "${HOME}/.1password/agent.sock" ;;
-        bitwarden)
-            if [[ "${os}" == "Darwin" ]]; then
-                printf '%s\n' "${HOME}/Library/Containers/com.bitwarden.desktop/Data/.bitwarden-ssh-agent.sock"
-            fi
-            # Native app, then the Flathub Flatpak.
-            printf '%s\n' "${HOME}/.bitwarden-ssh-agent.sock"
-            printf '%s\n' "${HOME}/.var/app/com.bitwarden.desktop/data/.bitwarden-ssh-agent.sock" ;;
-    esac
-    return 0
-}
-
 # _wb_ssh_bw_unlocked — true when the Bitwarden CLI can read the vault now.
 _wb_ssh_bw_unlocked() {
     local state

@@ -9,6 +9,7 @@ Every function, file and setting in workbench-ssh. The concept pages explain eac
 | `list-ssh-hosts` | Lists the `Host` entries in `~/.ssh/config` and in each file in `~/.ssh/config.d/`. | [Below](#list-ssh-hosts) |
 | `ssh-create-key [name] [options]` | Creates an SSH key in 1Password, Bitwarden or a file. | [SSH keys](keys.md#create-a-key) |
 | `ssh-audit-keys [--host-keys] [--vaults]` | Lists your SSH keys with a verdict for each. Read-only. | [SSH keys](keys.md#audit-your-keys) |
+| `ssh-use-agent [<agent>]` | Chooses the SSH agent your shells use: `bitwarden`, `1password`, a socket path or `off`. With no argument, you pick one from a list. `--show` reports the choice. | [SSH agents](agents.md#use-your-password-managers-agent-in-every-shell) |
 | `ssh-copy-bw [--all] <destination> [key_pattern]` | Copies public keys from your SSH agent to a server's `authorized_keys`. With no pattern, you pick one from a list. | [SSH agents](agents.md#ssh-copy-bw-put-a-key-on-a-server) |
 | `ssh-agent-scaffold` | Creates `~/.ssh/config.d/01-agent.conf` from the template, if you have none. | [SSH agents](agents.md#setting-it-up) |
 | `ssh-audit-known-hosts` | Reports forge keys in `~/.ssh/known_hosts` that are not in the pinned set. Read-only. | [Host keys](host-keys.md#auditing-your-own-known_hosts) |
@@ -68,6 +69,7 @@ None. workbench-ssh installs no programs. `ssh`, `ssh-add` and `ssh-keygen` come
 
 | Variable | What it does | Default |
 |---|---|---|
+| `WORKBENCH_SSH_AGENT` | The agent your shell uses: `bitwarden`, `1password`, a full socket path, or `off`. `ssh-use-agent` sets it. See [SSH agents](agents.md#use-your-password-managers-agent-in-every-shell). | `off`: `SSH_AUTH_SOCK` is left as it is |
 | `WORKBENCH_SSH_KEY_STORE` | Where `ssh-create-key` keeps a new key: `1password`, `bitwarden` or `file`. | Asks, if more than one store is ready |
 | `WORKBENCH_SSH_KEY_TYPE` | The key type `ssh-create-key` makes: `rsa`, `ed25519`, `ecdsa`, `mldsa44-ed25519`, `ed25519-sk` or `ecdsa-sk`. | `rsa` |
 
@@ -100,5 +102,5 @@ workbench-ssh does not create or change any of that. Its defaults turn multiplex
 
 - Create deploy keys. Core creates those for private modules.
 - Remove, change or upload a key. `ssh-audit-keys` only reports.
-- Choose or configure your SSH agent.
+- Choose an SSH agent for you. Until you run `ssh-use-agent`, `SSH_AUTH_SOCK` is left as it is.
 - Start `ssh-agent` or run `ssh-add` for you.
