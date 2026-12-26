@@ -4,6 +4,8 @@ All notable changes to `workbench-ssh` are documented here.
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-26
+
 ### Added
 
 - **`ssh-use-agent`** points your shells at your password manager's SSH
