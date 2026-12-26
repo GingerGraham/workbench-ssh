@@ -24,7 +24,46 @@ Several programs can act as an agent, and many machines end up with two or more:
 - **The desktop session's own agent.** On GNOME this is gnome-keyring, on KDE it is KDE Wallet, or you may start a plain `ssh-agent` yourself. It holds keys you load with `ssh-add`, such as the deploy keys for private workbench modules.
 - **A password manager's agent.** The Bitwarden and 1Password desktop apps can serve your SSH keys from your vault. The key never sits in a file on disk, and the app asks you to approve each use. [Password managers](https://github.com/GingerGraham/workbench-security/blob/main/docs/password-managers.md) covers installing them.
 
-Only one agent is found through `SSH_AUTH_SOCK`. If you keep personal and work keys in different places, you need a way to say which host uses which. That is `IdentityAgent`.
+Only one agent is found through `SSH_AUTH_SOCK`. On a desktop that is usually the session's own agent, so `ssh-add -L` doesn't show the keys in your password manager until you choose its agent.
+
+There are two ways to choose. `ssh-use-agent` picks one agent for all your shells. `IdentityAgent` picks an agent per host, for when you keep personal and work keys in different places.
+
+## Use your password manager's agent in every shell
+
+Turn on the SSH agent in the app first:
+
+| App | Where | The app's own guide |
+|---|---|---|
+| Bitwarden | Settings → App settings → Enable SSH agent | [Bitwarden SSH agent](https://bitwarden.com/help/ssh-agent/) |
+| 1Password | Settings → Developer → Use the SSH Agent | [Get started with 1Password for SSH](https://www.1password.dev/ssh/get-started) |
+
+Then choose it:
+
+```sh
+ssh-use-agent              # pick from a list
+ssh-use-agent bitwarden    # or name it
+ssh-add -L                 # your vault's keys are listed
+```
+
+You don't need to know where the socket is. The choice applies to the shell you are in and to every new terminal.
+
+| Argument | What your shells use |
+|---|---|
+| `bitwarden` | The Bitwarden app's agent, whether it is the native app, the Flatpak or the snap. |
+| `1password` | The 1Password app's agent. 1Password's own Flatpak and snap have no SSH agent. |
+| A full path, such as `/run/user/1000/gcr/ssh` | The agent on that socket. |
+| `off` | The desktop session's agent, as before. It takes effect in new terminals. |
+| `--show` | Changes nothing. Shows your choice, and which agents are running. |
+
+The choice is saved as `WORKBENCH_SSH_AGENT` in `~/.config/workbench/local/overrides/ssh.sh`. You can set the same variable yourself with `wb settings edit`; a value there wins, and `ssh-use-agent` then tells you so instead of changing it.
+
+Good to know:
+
+- **It replaces the desktop session's agent in your shells.** Keys you loaded there with `ssh-add` are no longer offered. If some hosts need them, route those hosts with `IdentityAgent`, below.
+- **Bitwarden's agent only serves keys from your vault.** `ssh-add <file>` can't add a key to it.
+- **An agent forwarded over ssh is kept.** On a machine you have logged in to with agent forwarding, the forwarded agent stays in use.
+- **It covers terminals only.** A program started from the desktop, such as an IDE, doesn't read this setting. For those, use `IdentityAgent`, which ssh reads itself.
+- **Your own `export SSH_AUTH_SOCK=…` in `settings.sh` wins.** Remove it when you use this command.
 
 ## `IdentityAgent`: one agent per host
 
@@ -34,7 +73,7 @@ Because ssh takes the first value it finds, put the most specific pattern first 
 
 ## Setting it up
 
-If this machine only ever runs one agent, you don't need any of this. Leave it alone and ssh uses `SSH_AUTH_SOCK`.
+If one agent holds all your keys, you don't need any of this. ssh uses `SSH_AUTH_SOCK`.
 
 Otherwise:
 
@@ -54,7 +93,9 @@ The file is named `01-` so it loads first in `config.d/`. Agent routing is settl
 |---|---|
 | Bitwarden desktop, Linux | `~/.bitwarden-ssh-agent.sock` |
 | Bitwarden desktop, Linux, Flathub Flatpak | `~/.var/app/com.bitwarden.desktop/data/.bitwarden-ssh-agent.sock` |
-| Bitwarden desktop, macOS | `~/Library/Containers/com.bitwarden.desktop/Data/.bitwarden-ssh-agent.sock` |
+| Bitwarden desktop, Linux, snap | `~/snap/bitwarden/current/.bitwarden-ssh-agent.sock` |
+| Bitwarden desktop, macOS, from the App Store | `~/Library/Containers/com.bitwarden.desktop/Data/.bitwarden-ssh-agent.sock` |
+| Bitwarden desktop, macOS, from the `.dmg` | `~/.bitwarden-ssh-agent.sock` |
 | 1Password, Linux | `~/.1password/agent.sock` |
 | 1Password, macOS | `~/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock`. Many people link `~/.1password/agent.sock` to it, so one path works on both systems. |
 | gnome-keyring | `$XDG_RUNTIME_DIR/gcr/ssh`, usually `/run/user/<uid>/gcr/ssh` |
@@ -63,6 +104,8 @@ The file is named `01-` so it loads first in `config.d/`. Agent routing is settl
 The paths for the password managers vary by app and version. If one doesn't match, check the app's own settings. A path with a space in it, like 1Password's on macOS, goes in double quotes after `IdentityAgent`.
 
 The Bitwarden Flatpak has a second socket, `cache/com.bitwarden.desktop/s.bw`. It is the app's channel to its browser extension, not an SSH agent.
+
+Bitwarden leaves its socket file behind when it closes. If you move from one kind of install to another, the old file stays, and nothing answers on it. workbench uses the newest of the files it finds, so the old one does no harm. An `IdentityAgent` line that names the old path does need changing.
 
 These routes are for SSH connections. Signing commits with an SSH key doesn't read `IdentityAgent`; workbench-git finds the agent for that itself. See [SSH signing](https://github.com/GingerGraham/workbench-git/blob/main/docs/signing.md#ssh-signing).
 
@@ -86,7 +129,7 @@ Host *
     IdentityAgent ~/.bitwarden-ssh-agent.sock
 ```
 
-`workbench-*` is first, so those aliases use gnome-keyring. Every other host falls through to `Host *` and uses Bitwarden. Replace `1000` with your user ID (`id -u`).
+`workbench-*` is first, so those aliases use gnome-keyring. Every other host falls through to `Host *` and uses Bitwarden. Replace `1000` with your user ID (`id -u`), and use the Bitwarden path from the table above that matches your install.
 
 Check where a host will go:
 
@@ -145,7 +188,7 @@ What it does:
 
 It copies public keys only. If any step on the server fails, the command reports failure.
 
-`ssh-add` reads the agent named by `SSH_AUTH_SOCK`. It does not follow `IdentityAgent` settings in your config. If the key you want is in an agent you route only through `IdentityAgent`, point `SSH_AUTH_SOCK` at it for that one command:
+`ssh-add` reads the agent named by `SSH_AUTH_SOCK`. It does not follow `IdentityAgent` settings in your config. If the key you want is in an agent you route only through `IdentityAgent`, run `ssh-use-agent`, or point `SSH_AUTH_SOCK` at the agent's socket for that one command:
 
 ```sh
 SSH_AUTH_SOCK="$HOME/.bitwarden-ssh-agent.sock" ssh-copy-bw you@bastion.acme.example "Acme laptop"

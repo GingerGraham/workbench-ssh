@@ -27,7 +27,8 @@ New to workbench? Start with [Getting started](https://github.com/GingerGraham/w
 wb files status ssh                      # see the two blocks added to ~/.ssh/config
 ssh -G github.com | grep -i controlmaster  # check which settings ssh will use for a host
 ssh-audit-known-hosts                    # report forge keys in known_hosts that are not pinned
-ssh-agent-scaffold                       # only if you run more than one SSH agent
+ssh-use-agent                            # use Bitwarden's or 1Password's SSH agent in your shells
+ssh-agent-scaffold                       # only if different hosts need different agents
 list-ssh-hosts                           # every Host in your config and config.d files
 ssh-create-key                           # make a new key, in a password manager or a file
 ssh-audit-keys                           # which of your keys to replace
@@ -47,6 +48,10 @@ Keepalives, a short list of modern key and host key algorithms (including hardwa
 
 The first time you connect to a server, ssh asks you to accept its key. Most people type "yes". workbench-ssh ships the published keys for GitHub, GitLab and Bitbucket, so for those three there is nothing to accept. It never writes to your own `known_hosts`. [Host keys](docs/host-keys.md) explains the reasoning, and `ssh-audit-known-hosts` finds forge keys from older versions that should not be there.
 
+### Using your password manager's SSH agent
+
+`ssh-use-agent` points your shells at the Bitwarden or 1Password app's agent, now and in every new terminal. You don't need to know where its socket is: with Bitwarden it finds the native app, the Flatpak or the snap.
+
 ### Sending hosts to different agents
 
 If a machine runs more than one SSH agent, for example the Bitwarden desktop app and your desktop's own agent, `ssh-agent-scaffold` creates a commented file where you say which host uses which. [SSH agents](docs/agents.md) explains agents from the start, with a worked example. It also covers `ssh-copy-bw`, which copies keys from your agent to a server.
@@ -59,7 +64,7 @@ If a machine runs more than one SSH agent, for example the Bitwarden desktop app
 
 ### What it does not do
 
-It does not choose or configure your agent, and it does not remove or replace keys for you. Those are your decisions. For a per-project key, see [Setting up a new employer or client](https://github.com/GingerGraham/workbench-git/blob/main/docs/new-identity.md).
+It does not choose an agent for you, and it does not remove or replace keys for you. Those are your decisions. For a per-project key, see [Setting up a new employer or client](https://github.com/GingerGraham/workbench-git/blob/main/docs/new-identity.md).
 
 ## Guides
 

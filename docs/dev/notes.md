@@ -24,6 +24,15 @@ Earlier versions ran `ssh-keyscan` from the hook and appended the result to `~/.
 
 The keyword was `PubkeyAcceptedKeyTypes` before 8.5. Listing `PubkeyAcceptedAlgorithms` in `IgnoreUnknown` first lets older versions skip that one line, instead of rejecting the whole defaults file.
 
+## Choosing the shell's agent (workbench-core `docs/decisions-log.md` D192)
+
+`shell/agent.sh`, tier `env`, applies `WORKBENCH_SSH_AGENT`; `shell/use-agent.sh`, tier `tools`, is `ssh-use-agent`, which saves it. They are separate files because core's picker and completion functions may not exist yet at `env`. Nothing in workbench set `SSH_AUTH_SOCK` before, so on GNOME it named gcr's agent and `ssh-add -L` never showed a password manager's keys, whichever way the app was installed.
+
+- **Opt-in, not automatic.** The desktop session always sets `SSH_AUTH_SOCK`, so an "only when unset" rule would do nothing where it is needed, and taking over would hide keys loaded with `ssh-add`.
+- **Newest socket, not first.** Bitwarden removes a stale socket when it starts, never when it exits (`remove_stale_socket` in bitwarden/clients `desktop_native/ssh_agent`). `-nt` picks the live one without running `ssh-add` at shell start.
+- **Silent at shell start when there is no socket.** A message would repeat in every new shell. `ssh-use-agent` is where a person is told. A wrong value does warn at start, because it never fixes itself.
+- **Saved in `overrides/ssh.sh`,** like workbench-devtools' `mise-pin`, never in `settings.sh`, which is the user's own.
+
 ## Key creation (workbench-core `docs/decisions-log.md` D171)
 
 `shell/keys.sh`. The default type is RSA 4096 because it is the one type every store and common target accepts, and the curve concern does not touch it. `WORKBENCH_SSH_KEY_TYPE` moves the default without a code change.

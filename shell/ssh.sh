@@ -98,7 +98,7 @@ Examples:
 
     local available_keys
     available_keys="$(ssh-add -L 2>/dev/null)" || {
-        log_error "No SSH keys found in agent"; return 1
+        log_error "No SSH keys found in the agent this shell uses. If your keys are in Bitwarden or 1Password, run: ssh-use-agent"; return 1
     }
 
     if [[ -z "${available_keys}" ]]; then

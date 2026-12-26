@@ -24,7 +24,8 @@ finish() {
 }
 
 unset SSH_AUTH_SOCK SSH_AGENT_PID SSH_ASKPASS SSH_ASKPASS_REQUIRE DISPLAY WAYLAND_DISPLAY BW_SESSION
-unset WORKBENCH_SSH_KEY_STORE WORKBENCH_SSH_KEY_TYPE WORKBENCH_WSL
+unset WORKBENCH_SSH_KEY_STORE WORKBENCH_SSH_KEY_TYPE WORKBENCH_SSH_AGENT WORKBENCH_WSL SSH_CONNECTION
+unset XDG_CONFIG_HOME WORKBENCH_OVERRIDES_DIR
 
 # Under /tmp, not $TMPDIR: agent socket paths have a short length limit, and
 # macOS's $TMPDIR is long.
@@ -114,7 +115,9 @@ if [ "${WITH_TABLE:-0}" = "1" ]; then
     workbench_table() { cat; }
 fi
 [ "${WITH_NOCLOBBER:-0}" = "1" ] && set -C
+. "${REPO_ROOT}/shell/agent.sh"
 . "${REPO_ROOT}/shell/ssh.sh"
+. "${REPO_ROOT}/shell/use-agent.sh"
 . "${REPO_ROOT}/shell/keys.sh"
 . "${REPO_ROOT}/shell/audit.sh"
 PRELUDE

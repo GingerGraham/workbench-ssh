@@ -4,6 +4,22 @@ All notable changes to `workbench-ssh` are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- **`ssh-use-agent`** points your shells at your password manager's SSH
+  agent, now and in every new terminal: `bitwarden`, `1password`, a socket
+  path, or a list to pick from. With Bitwarden it finds the native app, the
+  Flatpak or the snap. Before, `ssh-add -L` and `ssh-copy-bw` only saw the
+  desktop session's agent unless you set `SSH_AUTH_SOCK` yourself. Until you
+  run it, nothing changes. `WORKBENCH_SSH_AGENT` is the setting behind it.
+- **The Bitwarden snap's agent socket** is checked by `ssh-audit-keys` and
+  listed in `docs/agents.md` and the `ssh-agent-scaffold` template, which
+  now also tell the two macOS installs apart.
+
+### Changed
+
+- **`ssh-copy-bw`** names `ssh-use-agent` when the agent has no keys.
+
 ## [1.1.0] - 2026-12-16
 
 ### Added

@@ -2,7 +2,7 @@
 # shell/audit.sh — workbench-ssh
 # ssh-audit-keys: a read-only report of the SSH keys this machine uses or
 # trusts, with a verdict for each. Registered at tier: tools (workbench.yml).
-# Uses the helpers in shell/keys.sh.
+# Uses the helpers in shell/keys.sh and shell/agent.sh.
 #
 # Nothing here changes, removes or uploads anything, and only --vaults can
 # ask for a password. Sourced into the user's own bash or zsh: the same rules
